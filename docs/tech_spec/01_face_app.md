@@ -125,3 +125,4 @@
 | §4.5 설정 화면 (`ServerSettingsPanel`: 맨 위 IP·포트 입력과 Connect, 아래 상태·에러 코드, UI는 코드로 생성) | IP 입력·재시작 후 저장 유지 확인(2026-11-23). 남음: Connect로 재접속 | effb75f |
 | §4.6∼4.6a, §5.7∼5.8a 송신 계층 (`Socket`) | 로컬 네트워크 권한 창, 재시작 후 `Registered` 확인(2026-11-23). 첫 접속 멈춤 버그 수정(4.6a). 남음: 수정 후 실기기 3단계 확인 | 9b14577, 0da0caa, a9e6035 |
 | §5.3∼5.5 패킷 (`FacePacket`, `FacePacketSender`) | EditMode 테스트 22개 통과(프로토콜 문서만으로 작성. 2026-11-30 회전 w ≥ 0 고정 추가). 남음: 서버 경유 250바이트·seq 증가·w ≥ 0 확인 | 7bf80c9, 7fa831c, 071bd7f |
+| §4.4a 화면 방향, §3.3c 방향 보정, §3.7 폰 기울기 (`ScreenOrientationSetting`: `Set`·`Current`·`Changed`, `PlayerPrefs` `Face.Orientation`, 기본 세로. `FaceTracker`: 카메라 z축 ±90° 보정, `TiltRollDeg`·`TiltPitchDeg`) | 배치 컴파일 통과(2026-11-30). 가정: AR 카메라가 화면 방향을 반영하지 않음(`CameraReflectsScreenOrientation = false`), 가로-왼쪽 Rz(+90°)·가로-오른쪽 Rz(-90°), 기울기 roll = atan2(-gx, gy)·pitch = asin(gz). 방향 선택 UI·기울기 표시는 UI-1·UI-3. 남음: 실기기 확인 | d98138a |
