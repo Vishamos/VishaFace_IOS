@@ -4,7 +4,7 @@
 - 진행 중: 없음
 - 마지막 완료: 가로 사용·화면 개편 묶음 Track-1·2(d98138a), UI-1∼3(c51437b). 실기기 확인은 plan_review
 - 대기: Net-1 ← plan_review 보류(Synapse §3a), 실기기 확인(plan_review 사용자 할 일 9건)
-- 다음: 새 세션에서 qa(Track-1·2, UI-1∼3, 명세 01 §3.3c·3.7·4.2∼4.2c·4.4a, 커밋 d98138a·c51437b). push 전 security(ServerSettingsPanel 변경) Net-1은 실기기 확인 결과를 받은 뒤
+- 다음: 새 세션에서 qa(Track-1·2, UI-1∼3, 명세 01 §3.3c·3.7·4.2∼4.2c·4.4a, 커밋 d98138a·c51437b). security: push 안 한 커밋(∼eef5b71) 문제 없음(2026-11-30). Net-1은 실기기 확인 결과를 받은 뒤
 - 메모: VishasAgent #3(Unity 허용 규칙) 근거: 사용자 2026-11-30 "Unity CLI면 된다, `.meta`·에셋 직접 작성은 우회"(CLAUDE.md 작업 원칙에 반영). developer는 Bash에서 `Unity.exe -batchmode -nographics -quit -projectPath . -buildTarget iOS -logFile .temp/…`로 실행(Track-1·2). 자동 모드라 승인 창 근거는 없음
 
 ## 영역
