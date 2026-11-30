@@ -28,7 +28,7 @@
 | # | 내용 | 구분 | 근거 |
 |---|---|---|---|
 | 2.1 | 기기: **iPhone SE 2세대 (A13, MXD22KH/A, `iPhone12,8`), iOS 27.2.1**(2026-11-17에는 18.7.8, 11-23 이후 업데이트됨). TrueDepth 없음 → RGB 카메라로 ARKit 얼굴 추적. iOS는 내릴 수 없다(Apple이 이전 버전 서명을 멈춤). | 확정 | 사용자 답변 2026-11-17, 2026-11-30 |
-| 2.1a | 설치: Xcode 15.2에서 iOS 18.7.8 폰에는 직접 설치가 됐다(공식 지원은 iOS 17.2까지지만 2026-11-18 설치·실행·얼굴 추적 확인). **iOS 27.2.1에서는 안 된다**: 개발자 디스크 이미지 마운트 실패(`0xe8000076 Could not support development`). 스크립트·Xcode Run 모두 같고, Finder 끌어다 놓기는 반응 없음, Apple Configurator는 macOS 15.7 이상 요구. 대책은 plan_review 보류 "iOS 27 기기에 설치 안 됨" | 확정 | Mac 실기기 시험 2026-11-18, 2026-11-30 |
+| 2.1a | 설치: Xcode 15.2에서 iOS 18.7.8 폰에는 직접 설치가 됐다(공식 지원은 iOS 17.2까지지만 2026-11-18 설치·실행·얼굴 추적 확인). **iOS 27.2.1에서는 안 된다**: 개발자 디스크 이미지 마운트 실패(`0xe8000076 Could not support development`). 스크립트·Xcode Run 모두 같고, Finder 끌어다 놓기는 반응 없음, Apple Configurator는 macOS 15.7 이상 요구. **우회 설치는 된다(2026-11-30)**: Archive 안의 `.app`을 `Payload/`에 넣어 zip한 `.ipa`를 `ideviceinstaller install <ipa>`(Homebrew)로 설치. 이 버전은 `-i` 옵션이 없고 명령어 형식을 쓴다. 자동 실행은 안 되므로 폰에서 직접 연다. 근본 해결은 새 Mac(plan_review 보류 "iOS 27 기기에 설치 안 됨") | 확정 | Mac 실기기 시험 2026-11-18, 2026-11-30 |
 | 2.1b | iPhone 업데이트 원칙: 자동 업데이트(iOS 업데이트 다운로드·설치)는 끈다. "보안 응답 및 시스템 파일"은 켜 둔다. iOS는 빌드 Mac의 Xcode가 그 버전을 지원하는 것을 확인한 뒤에 올린다(Xcode 먼저, iPhone 나중). 방송 직전에는 올리지 않는다. 업데이트를 아예 막지는 않는다(보안 패치, 새 Xcode의 최소 지원 iOS가 올라감). 지금 Mac(2.4)에서 우회 설치가 되면 새 Mac을 마련할 때까지 올리지 않는다 | 확정 | 사용자 결정 2026-11-30 (2.1a 설치 불가 뒤) |
 | 2.2 | 개발 방식: **Unity 6.0 LTS (6000.0.x) + AR Foundation·Apple ARKit XR Plugin 6.0.x** | 확정 | 사용자 답변 2026-11-17 |
 | 2.2a | Unity 6.3은 쓰지 않는다. iOS 빌드에 Xcode 16이 필요하고, 실제로 Xcode 15에서 UnityFramework 헤더 에러로 컴파일되지 않았다(2026-11-17). Xcode 16이 필요한 버전으로 올리지 않는다. | 확정 | Mac 빌드 시험 |
