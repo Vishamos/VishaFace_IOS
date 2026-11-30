@@ -24,6 +24,7 @@ iPhone 전면 카메라로 얼굴 표정을 추적해 VishaSynapse 중계 서버
 - **트래킹 코드와 송신 코드를 분리한다.** 트래킹 계층은 네트워크를 모르고, 송신 계층은 ARKit을 모른다.
 - 메시지 헤더 규격(`[to, from]`, 등록 절차, JSON 키, 바이트 순서)은 VishaSynapse가 기준이다(클라이언트 규칙은 VishaSynapse `docs/protocol/README.md`, 위치는 아래 문서 표). 이 앱에서 따로 정하지 않는다. 바뀌면 VishaSynapse 쪽 결정을 먼저 확인한다.
 - 작업 환경: Unity(6.0 LTS) 작업은 Windows, Xcode 빌드·실기기 설치만 사용자가 Mac(Ventura, Xcode 15.2)에서 한다. 얼굴 추적은 에디터에서 실행되지 않으므로 ARKit 관련 코드는 "실기기 확인 필요"라고 보고에 적는다. Xcode 16이 필요한 Unity·패키지 버전으로 올리지 않는다.
+- Unity 작업은 Unity CLI(배치 모드 `Unity.exe`, 에셋 생성은 에디터 스크립트를 `-executeMethod`로)로 한다. `.meta`나 Unity 에셋(`.asset`·`.prefab`·`.unity`·`.mat` 등)을 손으로 쓰는 것은 우회로 보고 하지 않는다(사용자 2026-11-30). `.cs`만 쓰고 `.meta`는 배치 모드 실행 때 Unity가 만들게 한다.
 - 실행: Unity 배치 모드 컴파일과 EditMode 테스트는 허용(`simple-test`, `qa-test`. 에디터가 프로젝트를 열고 있으면 실행하지 않고 닫아 달라고 한다). 실제 중계 서버 접속은 사용자 승인 후.
 - 의존성(Unity 패키지, 네이티브 플러그인) 추가·버전 변경은 승인 후. 내장 기능을 우선한다(`coding-rule`).
 - 커밋은 `visha-common:git-commit`을 따른다: developer는 승인된 작업의 사이클 끝에, 메인 스레드는 문서·규칙을 고친 직후에 커밋한다(2026-11-26 플러그인 도입부터). push는 사용자가 GitHub Desktop으로 한다. 강제 push·`reset --hard`·히스토리 재작성은 하지 않는다(플러그인 훅이 막음).
