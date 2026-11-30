@@ -10,7 +10,7 @@ description: VishaFaceI 최소 실행 테스트. developer(또는 코드를 직�
 ## 0. 준비
 - Unity 경로: `/c/Program Files/Unity/Hub/Editor/<버전>/Editor/Unity.exe`. `<버전>`은 `ProjectSettings/ProjectVersion.txt`의 `m_EditorVersion`(2026-11-26 기준 `6000.0.85f2`). 이 버전이 설치되어 있지 않으면 중단하고 보고한다(다른 버전으로 열지 않는다. 6.3으로 열면 프로젝트가 변환된다).
 - **Unity 에디터가 이 프로젝트를 열고 있으면 배치 모드가 실패한다**(로그에 `another Unity instance is running`). 에디터를 강제로 끄지 않는다. 중단하고 "에디터를 닫아 달라"고 메인 스레드에 보고한다.
-- 결과 파일은 `.temp/`(git 제외)에 쓴다. 명령은 **한 줄에 하나씩** 실행한다. 시간이 걸리므로 Bash `timeout`을 600000으로 준다.
+- 결과 파일은 `.temp/`(git 제외)에 쓴다. 명령은 **한 줄에 하나씩** 실행한다. 시간이 걸리므로 Bash `timeout`을 600000으로 준다. 새로 받은 저장소에는 `.temp/`가 없다. 없으면 `mkdir -p .temp`로 먼저 만든다(없으면 Unity가 `Unable to open log file`로 종료 코드 127. 로그 앞의 `.temp is not a valid directory name` 경고는 있어도 무시한다).
 
 ## 1. 컴파일 (바뀐 C# 파일이 있으면 항상)
 iOS 대상으로 컴파일한다(`#if UNITY_IOS` 코드 포함). 빌드 대상이 바뀌어 있으면 첫 실행에 재임포트로 몇 분 걸릴 수 있다.
