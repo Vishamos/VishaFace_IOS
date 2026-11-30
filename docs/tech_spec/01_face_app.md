@@ -110,4 +110,4 @@
 | §3.4 60 FPS (`AppBootstrap`, HUD에 FPS 0.5초 평균·Tracking/Lost) | 짧은 실행에서 60 유지 확인(2026-11-23). 남음: 장시간·발열 | 1d5faed |
 | §4.5 설정 화면 (`ServerSettingsPanel`: 맨 위 IP·포트 입력과 Connect, 아래 상태·에러 코드, UI는 코드로 생성) | IP 입력·재시작 후 저장 유지 확인(2026-11-23). 남음: Connect로 재접속 | effb75f |
 | §4.6∼4.6a, §5.7∼5.8a 송신 계층 (`Socket`) | 로컬 네트워크 권한 창, 재시작 후 `Registered` 확인(2026-11-23). 첫 접속 멈춤 버그 수정(4.6a). 남음: 수정 후 실기기 3단계 확인 | 9b14577, 0da0caa, a9e6035 |
-| §5.3∼5.5 패킷 (`FacePacket`, `FacePacketSender`) | EditMode 테스트 20개 통과(프로토콜 문서만으로 작성). 남음: 서버 경유 250바이트·seq 증가 확인 | 7bf80c9, 7fa831c |
+| §5.3∼5.5 패킷 (`FacePacket`, `FacePacketSender`) | EditMode 테스트 22개 통과(프로토콜 문서만으로 작성. 2026-11-30 회전 w ≥ 0 고정 추가). 남음: 서버 경유 250바이트·seq 증가·w ≥ 0 확인 | 7bf80c9, 7fa831c, 071bd7f |
