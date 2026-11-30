@@ -8,46 +8,27 @@ using UnityEngine.XR.ARSubsystems;
 // 트래킹 계층 (사양 §3). ARKit 얼굴 추적 결과를 FaceFrame에 채운다. 네트워크는 모른다.
 // - 매 프레임 LateUpdate에서 읽는다(AR Foundation이 Update에서 갱신한 뒤).
 // - 추적이 끊기면 Tracking = false, 값은 마지막으로 추적한 값을 유지한다 (프로토콜 §5).
-// - 머리 자세는 AR 카메라 기준 상대 자세 (프로토콜 §5a). 축·부호는 실기기 확인 필요.
+// - 머리 자세는 AR 카메라 기준 상대 자세 (프로토콜 §5a). 축·부호는 실기기 확인됨.
+// - AR 카메라 Transform이 화면 방향을 이미 반영하므로 앱은 방향 보정을 하지 않는다 (사양 §3.3c).
 // - 에디터에서는 ARKit 서브시스템이 없어 값이 갱신되지 않는다.
 public class FaceTracker : MonoBehaviour
 {
     public FaceFrame Frame { get; } = new FaceFrame();
     public event Action<FaceFrame> FrameUpdated;
 
-    // 선택한 화면 방향 (사양 §4.4a). App이 넣어 준다. 세로·가로-왼쪽·가로-오른쪽만 쓴다.
-    public ScreenOrientation Orientation { get; set; } = ScreenOrientation.Portrait;
-
     // 폰 기울기 (사양 §3.7). 단위 °, 선택한 화면 방향 기준. 화면 표시용이고 송신하지 않는다.
     // roll: 좌우 기울기(시계 방향 +), pitch: 앞뒤 기울기(화면 위쪽이 뒤로 젖혀지면 +). 수직으로 세우고 아래 변이 수평이면 0.
     public float TiltRollDeg { get; private set; }
     public float TiltPitchDeg { get; private set; }
 
-    // AR 카메라 Transform이 화면 방향을 이미 반영하는지 (사양 §3.3c).
-    // 2026-11-30 실기기 확인: 가로에서 ScreenCorrection(±90°)을 곱하면 x·y 회전이 뒤바뀐다. 즉 AR 카메라가 화면 방향을 이미 반영한다.
-    // ScreenCorrection의 ±90° 코드는 비교용으로 남겨 두고 이 플래그로만 끈다.
-    private static readonly bool CameraReflectsScreenOrientation = true;
-
     private ARFaceManager faceManager;
     private Transform cameraTransform;
 
-    // 기기 축 → 화면 방향 축 보정 회전. 가로-왼쪽은 화면 위쪽이 기기 +x(오른쪽)라서 카메라 z축 기준 +90°.
-    private Quaternion ScreenCorrection()
-    {
-        if (CameraReflectsScreenOrientation) return Quaternion.identity;
-        switch (Orientation)
-        {
-            case ScreenOrientation.LandscapeLeft: return Quaternion.Euler(0f, 0f, 90f);
-            case ScreenOrientation.LandscapeRight: return Quaternion.Euler(0f, 0f, -90f);
-            default: return Quaternion.identity;
-        }
-    }
-
-    private void UpdateTilt(Quaternion screenToDevice)
+    private void UpdateTilt()
     {
         // 화면 축을 월드 좌표로. 전면 카메라는 사용자 쪽(화면 밖)을 보므로 +z가 화면 밖, 사용자 본인 오른쪽(화면 오른쪽)은 +x.
         // 2026-11-30 실기기 확인: 사용자가 본인 오른쪽으로 이동하면 HeadPosition x가 +(Pos x 결과와 일치).
-        Quaternion screenRot = cameraTransform.rotation * screenToDevice;
+        Quaternion screenRot = cameraTransform.rotation;
         Vector3 right = screenRot * Vector3.right;
         Vector3 up = screenRot * Vector3.up;
         Vector3 outward = screenRot * Vector3.forward;
@@ -86,16 +67,13 @@ public class FaceTracker : MonoBehaviour
             break; // 최대 1개 (MaximumFaceCount = 1)
         }
 
-        // 기기 축 → 화면 방향 축: 위치는 R, 회전은 R q R⁻¹ (사양 §3.3c). R = Rz(θ), 화면 축 = 카메라 * Rz(-θ)
-        Quaternion r = ScreenCorrection();
-        Quaternion toDevice = Quaternion.Inverse(r);
-        UpdateTilt(toDevice);
+        UpdateTilt();
 
         bool tracking = face != null && face.trackingState == TrackingState.Tracking;
         if (tracking)
         {
-            Frame.HeadRotation = r * (Quaternion.Inverse(cameraTransform.rotation) * face.transform.rotation) * toDevice;
-            Frame.HeadPosition = r * cameraTransform.InverseTransformPoint(face.transform.position);
+            Frame.HeadRotation = Quaternion.Inverse(cameraTransform.rotation) * face.transform.rotation;
+            Frame.HeadPosition = cameraTransform.InverseTransformPoint(face.transform.position);
             ReadBlendShapes(face.trackableId);
         }
         Frame.Tracking = tracking;

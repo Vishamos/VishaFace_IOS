@@ -15,8 +15,7 @@ public static class AppBootstrap
         var app = new GameObject("App");
         var tracker = app.AddComponent<FaceTracker>();
 
-        // 화면 방향 고정·복원(사양 §4.4a). 트래킹 계층은 방향 값만 받는다(App이 연결).
-        ScreenOrientationSetting.Changed += o => tracker.Orientation = o;
+        // 화면 방향 고정·복원(사양 §4.4a). 트래킹 계층은 방향을 모른다(§3.3c).
         ScreenOrientationSetting.LoadAndApply();
         var socket = app.AddComponent<Socket>();
         FacePacketSender.Create(app, tracker, socket);
