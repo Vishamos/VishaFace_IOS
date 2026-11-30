@@ -5,7 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
 
-// VishaSynapse 중계 서버 송신 계층 (사양 §4.5, §4.6, §5.1∼5.8a, worklist B2)
+// VishaSynapse 중계 서버 송신 계층 (명세 01 §4.5, §4.6∼4.6a, §5.1∼5.8a)
 // - ARKit을 모른다. 완성된 패킷(byte[])만 Send로 받는다.
 // - 접속 → 등록(from = 22) → client.registered 수신 후에만 바이너리 송신.
 // - 송신은 최신값 한 칸 + 단일 송신 루프 (60Hz 호출에도 송신이 겹치지 않음).
@@ -16,7 +16,7 @@ public class Socket : MonoBehaviour
 {
     public enum SocketState { Disconnected, Connecting, Registered }
 
-    // 서버 주소 저장 키 (iOS에서는 PlayerPrefs가 UserDefaults에 저장된다). 설정 화면(B1)이 같은 키를 쓴다.
+    // 서버 주소 저장 키 (iOS에서는 PlayerPrefs가 UserDefaults에 저장된다). 설정 화면(ServerSettingsPanel)이 같은 키를 쓴다.
     public const string HostKey = "Synapse.Host";
     public const string PortKey = "Synapse.Port";
     public const int DefaultPort = 4000;
@@ -35,7 +35,7 @@ public class Socket : MonoBehaviour
     private CancellationTokenSource retryDelayCts; // 재접속 대기 중일 때만 존재
 
     // 지금 연결 시도의 포기 신호. 값은 포기 이유(로그용).
-    // iOS에서 ConnectAsync·ReceiveAsync가 취소 토큰과 Abort()를 무시하고 멈추는 경우가 있어서(worklist B2 버그),
+    // iOS에서 ConnectAsync·ReceiveAsync가 취소 토큰과 Abort()를 무시하고 멈추는 경우가 있어서(명세 01 §4.6a 첫 접속 멈춤 버그),
     // 연결 작업을 기다리지 않고 이 신호와 경쟁시켜 먼저 오는 쪽을 따른다.
     private TaskCompletionSource<string> abandon;
 

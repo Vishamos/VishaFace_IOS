@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// 서버 주소 설정 (사양 §4.5, §4.2 연결 상태 표시, worklist B1). UI는 코드로 만든다.
+// 서버 주소 설정 (명세 01 §4.5, §4.2 연결 상태 표시). UI는 코드로 만든다.
 // - 저장 키는 Socket.HostKey / Socket.PortKey (PlayerPrefs, iOS에서는 UserDefaults).
 // - 입력한 주소는 로그로 출력하지 않는다.
 //
