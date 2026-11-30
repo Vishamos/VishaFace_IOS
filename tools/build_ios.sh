@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # VishaFaceI iOS 빌드 자동화 (Mac 전용)
-# 순서: ① git pull → ② Unity로 Xcode 프로젝트 생성 → ③ xcodebuild 빌드·서명 → ④ 연결된 폰에 설치·실행
+# 순서: ① git pull → ② Unity로 Xcode 프로젝트 생성 → ③ xcodebuild 빌드·서명 → ④ .ipa로 묶어 ideviceinstaller로 폰에 설치
 # 사용법: bash tools/build_ios.sh [--no-pull] [--no-install]
 #   --no-pull     pull 없이 현재 상태로 빌드
 #   --no-install  빌드까지만 하고 폰 설치는 건너뜀
-# 개인 설정(Team ID, 기기)은 tools/build_ios.local.sh에 둔다(git 제외). 예시: tools/build_ios.local.example.sh
+# 개인 설정(Team ID 등)은 tools/build_ios.local.sh에 둔다(git 제외). 예시: tools/build_ios.local.example.sh
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -24,7 +24,6 @@ done
 
 # ---- 개인 설정 ----
 TEAM_ID=""
-DEVICE_ID=""
 UNITY_PATH=""
 CONFIGURATION="Release"
 LOCAL_CONF="$SCRIPT_DIR/build_ios.local.sh"
@@ -36,6 +35,7 @@ fi
 OUTPUT_DIR="$PROJECT_DIR/Builds/iOS"
 DERIVED_DIR="$PROJECT_DIR/Builds/DerivedData"
 LOG_DIR="$PROJECT_DIR/Builds/Logs"
+IPA_DIR="$PROJECT_DIR/Builds/IPA"
 UNITY_LOG="$LOG_DIR/unity_build.log"
 XCODE_LOG="$LOG_DIR/xcodebuild.log"
 
@@ -113,18 +113,22 @@ APP_PATH="$(find "$DERIVED_DIR/Build/Products/${CONFIGURATION}-iphoneos" -maxdep
 [[ -n "$APP_PATH" ]] || fail "빌드된 .app을 찾지 못했습니다." "$XCODE_LOG"
 echo "앱: $APP_PATH"
 
-# ---- ④ 폰에 설치·실행 ----
+# ---- ④ .ipa로 묶어 폰에 설치 ----
+# iOS 27 폰은 devicectl 설치·실행이 안 되므로(명세 01 §2.1a) ideviceinstaller로 설치한다. 기기는 지정하지 않는다(연결된 폰 1대 전제).
 if (( DO_INSTALL )); then
-  step 4 "폰에 설치·실행"
-  if [[ -z "$DEVICE_ID" ]]; then
-    echo "DEVICE_ID가 비어 있어 설치를 건너뜁니다. 'xcrun devicectl list devices'로 확인해 build_ios.local.sh에 넣으세요."
-  else
-    xcrun devicectl device install app --device "$DEVICE_ID" "$APP_PATH" \
-      || fail "설치 실패. 폰 연결·잠금 해제·신뢰 여부를 확인하세요."
-    BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Info.plist")"
-    xcrun devicectl device process launch --device "$DEVICE_ID" "$BUNDLE_ID" \
-      || echo "자동 실행 실패(폰이 잠겨 있을 수 있음). 설치는 됐으니 폰에서 직접 실행하세요."
-  fi
+  step 4 "폰에 설치 (ideviceinstaller)"
+  command -v ideviceinstaller >/dev/null || fail "ideviceinstaller가 없습니다. 'brew install ideviceinstaller'로 설치하세요."
+  command -v idevice_id >/dev/null || fail "idevice_id가 없습니다. 'brew install ideviceinstaller'로 함께 설치됩니다."
+  [[ -n "$(idevice_id -l 2>/dev/null || true)" ]] || fail "연결된 폰이 없습니다. 폰 연결·잠금 해제·신뢰 여부를 확인하세요."
+  # 이전 결과를 지우고 Payload/<앱>.app 구조로 복사한 뒤 zip한다.
+  rm -rf "$IPA_DIR"
+  mkdir -p "$IPA_DIR/Payload"
+  cp -R "$APP_PATH" "$IPA_DIR/Payload/"
+  IPA_PATH="$IPA_DIR/VishaFaceI.ipa"
+  (cd "$IPA_DIR" && zip -qry "$IPA_PATH" Payload) || fail ".ipa 만들기 실패 (zip)."
+  echo "ipa: $IPA_PATH"
+  ideviceinstaller install "$IPA_PATH"     || fail "설치 실패. 폰 연결·잠금 해제·신뢰 여부를 확인하세요."
+  echo "설치 완료. 폰에서 직접 실행하세요."
 else
   step 4 "설치 건너뜀 (--no-install)"
 fi

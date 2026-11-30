@@ -11,9 +11,8 @@
 #   ② 키체인 접근 → "Apple Development: ..." 인증서 → 조직 단위(OU) 값
 TEAM_ID=""
 
-# 설치할 기기의 UDID 또는 기기 이름 (비우면 설치 단계를 건너뜀)
-# 확인: 폰을 연결하고 터미널에서 xcrun devicectl list devices
-DEVICE_ID=""
+# 설치할 기기는 지정하지 않는다(DEVICE_ID는 더 쓰지 않음. 예전 설정 파일에 남아 있어도 무시된다).
+# 폰은 1대만 연결하고, 설치에는 brew install ideviceinstaller가 필요하다.
 
 # (선택) Unity 실행 파일 경로. 비우면 Unity Hub 기본 경로 + ProjectVersion.txt의 버전을 쓴다.
 # 예: /Applications/Unity/Hub/Editor/6000.0.85f2/Unity.app/Contents/MacOS/Unity
