@@ -18,7 +18,8 @@ iPhone 전면 카메라로 얼굴 표정을 추적해 VishaSynapse 중계 서버
 - 문서(`docs/`, `CLAUDE.md` 등 저장소 안의 문서)는 제안 없이 바로 고쳐도 된다(사용자 2026-11-17). 단, 노션과 "읽기 전용"으로 표시된 문서는 고치지 않는다.
 - 중단 요청을 받으면 즉시 멈추고, 이미 반영된 변경을 파일 단위로 보고한다.
 - 문서·주석은 한국어로 쓴다.
-- 노션과 명세의 관계(VishaSynapse와 같은 방식, `visha-common:design-work`): 사용자가 명세의 결정을 노션 기획서에 옮겨 적는다. Claude는 요약문을 대신 쓰지 않고, 사용자가 쓴 노션 내용이 현재 방향과 맞는지 검토만 한다. 노션과 명세가 일치하는 항목은 근거를 노션 태그로 바꾸고, 노션에 적을 것은 `docs/work/plan_review.md`에 적는다.
+- 노션과 명세의 관계는 `visha-common:design-work`를 따른다: 명세가 기준이고, 노션은 사용자가 지정할 때만 가져오기·비교로 읽는다. 노션 정리는 사용자 몫이라 Claude는 노션에 적을 것을 따로 모으지 않는다. 다른 프로젝트의 기획 맥락은 노션이 아니라 그 저장소의 명세·규약을 GitHub에서 읽는다.
+- worklist 항목 근거의 `명세 01`은 `docs/tech_spec/01_face_app.md`다. 코드 작업 항목은 사용자가 고른 뒤 developer에게 넘긴다.
 - 구현 기준은 `docs/tech_spec/`(지금은 `01_face_app.md` 하나)다. 명세에 없거나 모호하면 추측해서 채우지 말고 "명세 보완 필요"로 묻는다.
 - **트래킹 코드와 송신 코드를 분리한다.** 트래킹 계층은 네트워크를 모르고, 송신 계층은 ARKit을 모른다.
 - 메시지 헤더 규격(`[to, from]`, 등록 절차, JSON 키, 바이트 순서)은 VishaSynapse가 기준이다(클라이언트 규칙은 VishaSynapse `docs/protocol/README.md`, 위치는 아래 문서 표). 이 앱에서 따로 정하지 않는다. 바뀌면 VishaSynapse 쪽 결정을 먼저 확인한다.
@@ -44,10 +45,10 @@ iPhone 전면 카메라로 얼굴 표정을 추적해 VishaSynapse 중계 서버
 | `qa-test` | qa의 테스트 도구·위치·실행 명령(EditMode, `Assets/Tests/EditMode/`), 실기기 시나리오 판정 방식 |
 
 이 프로젝트에서 공통 흐름과 다르게 하는 것:
-- **developer에게 넘기는 것은 사용자가 고른 코드 작업만이다**("코드 변경은 제안이 먼저"). 실기기 확인 항목(worklist의 "실기기 확인")은 사용자가 Mac에서 하므로 넘기지 않는다.
-- developer·qa는 Windows에서 확인할 수 있는 것(컴파일, EditMode 테스트)만 통과 기준으로 삼고, ARKit·카메라·iOS 네트워크 동작은 "실기기 확인 필요"로 보고한다. 메인 스레드는 그것을 worklist 항목의 "실기기 확인"에 옮긴다.
+- **developer에게 넘기는 것은 사용자가 고른 코드 작업만이다**("코드 변경은 제안이 먼저"). 실기기 확인은 사용자가 Mac에서 하므로 넘기지 않는다(plan_review "사용자 할 일").
+- developer·qa는 Windows에서 확인할 수 있는 것(컴파일, EditMode 테스트)만 통과 기준으로 삼고, ARKit·카메라·iOS 네트워크 동작은 "실기기 확인 필요"로 보고한다. 메인 스레드는 그것을 plan_review "사용자 할 일"에 한 줄씩 옮긴다.
 - Unity 배치 모드는 프로젝트를 잠그므로 developer를 **병렬로 돌리지 않는다**. 한 번에 하나씩 넘긴다.
-- **security 실행 조건:** 변경이 다음 중 하나에 해당하면 메인 스레드가 `security` 에이전트를 부른다. 메인 스레드가 커밋할 때는 커밋 전에, developer가 커밋했으면 완료 보고를 받은 뒤 push 전에 부른다.
+- **security 실행 조건:** 변경이 다음 중 하나에 해당하면 메인 스레드가 `security` 에이전트를 부른다. 부르는 시점은 `visha-common:main-thread` 4절을 따른다.
   - 파일: `Assets/Scripts/Network/`, `Assets/Scripts/UI/ServerSettingsPanel.cs`, `Assets/Editor/`(빌드·`Info.plist`), `tools/`, `Packages/manifest.json`, `CLAUDE.md`(비밀 값·안전 규칙 절), `.claude/settings.json`, `.gitignore`
   - 내용: 새 외부 통신, 서버 주소·수신 내용·예외 객체를 로그에 쓰는 코드, Keychain·`PlayerPrefs` 저장 방식 변경, 카메라 영상 접근
 - 다른 저장소의 내용은 `gh api repos/Vishamos/<repo>/contents/<path>`로 GitHub에서 읽는다(`git-issue` 4절). 로컬 사본은 읽지 않는다.
@@ -60,7 +61,7 @@ iPhone 전면 카메라로 얼굴 표정을 추적해 VishaSynapse 중계 서버
 | `iPhone_Capture_준비사항.md` | 사용자가 작성한 준비 문서 (빈칸은 사용자가 채움) | 읽기 전용 |
 | `docs/tech_spec/01_face_app.md` | 앱 명세 (확정/해석/확인 필요 구분, 끝에 구현 현황). 2026-11-26 `docs/spec.md`에서 옮김 | 읽기/쓰기 |
 | `docs/work/worklist.md` | 현재 진행과 해야 할 작업 (메인 스레드만 고침) | 읽기/쓰기 |
-| `docs/work/plan_review.md` | 노션에 적을 것, 대화로 결정한 것, 보류 | 읽기/쓰기 |
+| `docs/work/plan_review.md` | 사용자 할 일(실기기 확인 등), 대화로 결정한 것, 보류 | 읽기/쓰기 |
 | `docs/qa/` | qa 사용자 시나리오 (아직 없음) | qa 쓰기 |
 | `Assets/Tests/EditMode/` | 명세·프로토콜 기준 테스트 (qa 작성, 커밋) | qa 쓰기 |
 | `.temp/` | 배치 모드 로그·테스트 결과 (git 제외) | 읽기/쓰기 |
@@ -68,6 +69,6 @@ iPhone 전면 카메라로 얼굴 표정을 추적해 VishaSynapse 중계 서버
 | `docs/protocol/README.md` | **얼굴 데이터 프로토콜** (바이너리 배치, 종류 번호, 블렌드셰이프 순서). Vishamos가 이 문서를 보고 수신부를 만든다. 배치를 바꾸면 `version`을 올린다 | 읽기/쓰기 |
 | VishaSynapse `docs/protocol/README.md` | **클라이언트 프로토콜** (접속·등록·헤더·에러·ping·서버 크기 한도). 이 앱이 지킬 전송 규칙은 여기만 보면 된다 | 읽기 전용 (그쪽 프로젝트에서 고친다) |
 | VishaSynapse `docs/tech_spec/02_relay_server.md` | 중계 서버 명세 (위 문서의 원본. 둘이 다르면 명세가 맞다) | 읽기 전용 (그쪽 프로젝트에서 고친다) |
-| `../VishaFace/` | 기존 Android 앱 (Unity, ARCore). 송신 형식 참고용 | 읽기 전용 |
+| GitHub `Vishamos/VishaFace` | 기존 Android 앱 (Unity, ARCore). 송신 형식 참고용. `gh api`로 읽는다 | 읽기 전용 |
 
 VishaSynapse 위치: 기준은 GitHub 공개 저장소 https://github.com/Vishamos/VishaSynapse (`main`). `gh api`로 읽는다.

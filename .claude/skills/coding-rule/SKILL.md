@@ -31,7 +31,7 @@ description: VishaFaceI(Unity 6.0 LTS, C#, iOS ARKit) 코드 작성 표준. C# �
 - `OnDestroy`·`OnApplicationQuit`에서 연결·`CancellationTokenSource`·코루틴을 정리한다. `OnApplicationPause(true)`(앱 백그라운드)도 끊김으로 다룬다.
 
 ## iOS 네트워크 주의점
-- iOS에서 `ClientWebSocket.ConnectAsync`·`ReceiveAsync`가 취소 토큰과 `Abort()`를 무시하고 멈출 수 있다(worklist B2 버그). 외부 작업을 직접 `await`하지 말고 시간 제한·포기 신호와 `Task.WhenAny`로 경쟁시킨다. 버려진 작업이 늦게 끝나도 상태를 바꾸지 못하게 세대 번호를 확인한다.
+- iOS에서 `ClientWebSocket.ConnectAsync`·`ReceiveAsync`가 취소 토큰과 `Abort()`를 무시하고 멈출 수 있다(명세 01 §4.6a 첫 접속 멈춤 버그). 외부 작업을 직접 `await`하지 말고 시간 제한·포기 신호와 `Task.WhenAny`로 경쟁시킨다. 버려진 작업이 늦게 끝나도 상태를 바꾸지 못하게 세대 번호를 확인한다.
 - 로컬 네트워크 권한 문구는 `Assets/Editor/IosInfoPlistPostprocess.cs`가 빌드 후 넣는다. `Info.plist` 키를 추가할 때도 이 파일에서 한다.
 - 수신한 메시지는 길이를 확인한 뒤 읽는다. 64KB(서버 한도)를 넘는 메시지는 버린다.
 
