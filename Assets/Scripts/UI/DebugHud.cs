@@ -9,15 +9,16 @@ using UnityEngine.UI;
 //   왼쪽 위   Set(설정 패널)·Pose(머리 자세 숫자) 버튼
 //   위 가운데 수평 표시 (Roll·Pitch, ±1° 안이면 초록)
 //   오른쪽 위 FPS·추적 상태
-//   가운데    코끝 점·xyz 축
+//   머리 위치 머리 중심 점·xyz 축 (화면 가운데 기준으로 이동)
 //   아래      그룹 이름 바(< 그룹 >)와 블렌드셰이프 2열 (세로: 바 위 2열, 가로: 좌우 아래)
 public class DebugHud : MonoBehaviour
 {
     private const float RefreshInterval = 0.1f;
     private const float FpsWindow = 0.5f;
 
-    // 코끝·축 그림: 1m당 픽셀, 축 길이 5cm, z가 정면에서도 보이도록 하는 비스듬한 정도
+    // 머리 중심 점·축 그림: 1m당 픽셀, 축 길이 5cm, z가 정면에서도 보이도록 하는 비스듬한 정도, 화면 가장자리 여백(px)
     private const float PxPerMeter = 2400f;
+    private const float GizmoMargin = 60f;
     private const float AxisLength = 0.05f;
     private const float Oblique = 0.35f;
     private const float AxisThickness = 5f;
@@ -66,9 +67,10 @@ public class DebugHud : MonoBehaviour
     private float fpsWindowStart;
     private float fps;
 
-    // 코끝·축 (사양 §4.2c)
+    // 머리 중심 점·축 (사양 §4.2c)
     private RectTransform gizmo;
-    private RectTransform nosePoint;
+    private RectTransform headPoint;
+    private bool gizmoLandscape;
     private readonly RectTransform[] axisLines = new RectTransform[3];
 
     public static DebugHud Create(FaceTracker tracker)
@@ -149,10 +151,10 @@ public class DebugHud : MonoBehaviour
             axisLines[i].pivot = new Vector2(0f, 0.5f);
         }
 
-        var dot = UiKit.CreateImage(gizmo, "NoseTip", Color.white);
-        nosePoint = dot.rectTransform;
-        nosePoint.anchorMin = nosePoint.anchorMax = new Vector2(0.5f, 0.5f);
-        nosePoint.sizeDelta = new Vector2(18f, 18f);
+        var dot = UiKit.CreateImage(gizmo, "HeadCenter", Color.white);
+        headPoint = dot.rectTransform;
+        headPoint.anchorMin = headPoint.anchorMax = new Vector2(0.5f, 0.5f);
+        headPoint.sizeDelta = new Vector2(18f, 18f);
         gizmo.gameObject.SetActive(false);
     }
 
@@ -161,6 +163,7 @@ public class DebugHud : MonoBehaviour
     {
         bool landscape = orientation == ScreenOrientation.LandscapeLeft || orientation == ScreenOrientation.LandscapeRight;
         UiKit.SetReference(canvas, landscape);
+        gizmoLandscape = landscape;
 
         UiKit.PlaceAnchored(groupBar, new Vector2(0.5f, 0f), 0, 20, 400, 70);
         if (landscape)
@@ -271,22 +274,27 @@ public class DebugHud : MonoBehaviour
         return sb.ToString();
     }
 
-    // 코끝 점과 xyz 축 (사양 §4.2c). 머리 중심을 화면 가운데에 두고, 추적값으로 도형만 그린다.
-    // 투영: 카메라 +x는 사용자 본인 오른쪽이고, 축 표시는 거울이 아니라 카메라 시점으로 그리므로 화면 x = -x, 화면 y = y. z는 정면에서도 보이도록 비스듬히 더한다.
+    // 머리 중심 점과 xyz 축 (사양 §4.2c). 점은 머리 위치 x·y를 따라 움직이고(z는 쓰지 않음), 축은 그 점에서 시작해 제자리에서 돈다.
+    // 투영: 카메라 +x는 사용자 본인 오른쪽이고, 축 표시는 거울이 아니라 카메라 시점으로 그리므로 화면 x = -x, 화면 y = y. 축 끝의 z는 정면에서도 보이도록 비스듬히 더한다.
     private void UpdateGizmo(FaceFrame frame)
     {
         if (gizmo.gameObject.activeSelf != frame.Tracking) gizmo.gameObject.SetActive(frame.Tracking);
         if (!frame.Tracking) return;
 
         Quaternion h = frame.HeadRotation;
-        Vector3 nose = h * tracker.NoseTipLocal;
-        Vector2 origin = Project(nose);
-        nosePoint.anchoredPosition = origin;
+        Vector3 p = frame.HeadPosition;
+        Vector2 origin = new Vector2(-p.x, p.y) * PxPerMeter;
+
+        // 캔버스(현재 화면 방향의 기준 해상도) 밖으로 나가지 않게 제한. 중심이 원점이라 절반 크기에서 여백을 뺀다.
+        Vector2 limit = (gizmoLandscape ? new Vector2(1334f, 750f) : new Vector2(750f, 1334f)) * 0.5f - Vector2.one * GizmoMargin;
+        origin.x = Mathf.Clamp(origin.x, -limit.x, limit.x);
+        origin.y = Mathf.Clamp(origin.y, -limit.y, limit.y);
+        headPoint.anchoredPosition = origin;
 
         Vector3[] axes = { Vector3.right, Vector3.up, Vector3.forward };
         for (int i = 0; i < axisLines.Length; i++)
         {
-            Vector2 end = Project(nose + h * axes[i] * AxisLength);
+            Vector2 end = origin + Project(h * axes[i] * AxisLength);
             Vector2 d = end - origin;
             var rt = axisLines[i];
             rt.anchoredPosition = origin;
