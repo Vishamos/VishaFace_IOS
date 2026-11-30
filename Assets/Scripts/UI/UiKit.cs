@@ -54,6 +54,23 @@ public static class UiKit
         return graphic;
     }
 
+    // 가로·세로 화면에 맞춰 캔버스 기준 해상도를 바꾼다(사양 §4.2). 가로 화면은 1334×750.
+    public static void SetReference(Canvas canvas, bool landscape)
+    {
+        var scaler = canvas.GetComponent<CanvasScaler>();
+        scaler.referenceResolution = landscape ? new Vector2(RefHeight, RefWidth) : new Vector2(RefWidth, RefHeight);
+    }
+
+    // 모서리·가장자리 앵커 기준 배치. anchor가 (1,1)이면 오른쪽 위, (x, y)는 그 모서리에서 안쪽으로가 아니라 앵커 기준 좌표(오른쪽·위가 +).
+    public static T PlaceAnchored<T>(T graphic, Vector2 anchor, float x, float y, float w, float h) where T : Component
+    {
+        var rt = (RectTransform)graphic.transform;
+        rt.anchorMin = rt.anchorMax = rt.pivot = anchor;
+        rt.anchoredPosition = new Vector2(x, y);
+        rt.sizeDelta = new Vector2(w, h);
+        return graphic;
+    }
+
     public static void Stretch(Component graphic, float padding = 0f)
     {
         var rt = (RectTransform)graphic.transform;

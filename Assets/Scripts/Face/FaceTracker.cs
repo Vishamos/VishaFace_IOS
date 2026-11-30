@@ -27,8 +27,34 @@ public class FaceTracker : MonoBehaviour
     // iOS AR Foundation의 카메라 자세는 기기 고정 축(세로 기준)이라 반영하지 않는다고 가정한다. 실기기 확인 필요.
     private static readonly bool CameraReflectsScreenOrientation = false;
 
+    // 코끝 위치 (사양 §4.2c). 화면 방향 보정을 곱한 "모델 기준" 벡터라서 Frame.HeadRotation을 곱하면 머리 중심 기준 코끝 위치가 된다.
+    // 화면 표시용이고 송신하지 않는다.
+    public Vector3 NoseTipLocal { get; private set; }
+
+    private int noseIndex = -1; // 정점 배치가 고정이라 처음 찾은 인덱스를 계속 쓴다
+
     private ARFaceManager faceManager;
     private Transform cameraTransform;
+
+    // 얼굴 메시에서 정점 z 평균에서 가장 먼(튀어나온) 정점을 코끝으로 본다. 부호에 기대지 않으려고 절댓값을 쓴다.
+    private void UpdateNose(ARFace face, Quaternion screenRot)
+    {
+        var verts = face.vertices;
+        if (!verts.IsCreated || verts.Length == 0) return;
+        if (noseIndex < 0 || noseIndex >= verts.Length)
+        {
+            float mean = 0f;
+            for (int i = 0; i < verts.Length; i++) mean += verts[i].z;
+            mean /= verts.Length;
+            float best = -1f;
+            for (int i = 0; i < verts.Length; i++)
+            {
+                float d = Mathf.Abs(verts[i].z - mean);
+                if (d > best) { best = d; noseIndex = i; }
+            }
+        }
+        NoseTipLocal = screenRot * verts[noseIndex];
+    }
 
     // 기기 축 → 화면 방향 축 보정 회전. 가로-왼쪽은 화면 위쪽이 기기 +x(오른쪽)라서 카메라 z축 기준 +90°.
     private Quaternion ScreenCorrection()
@@ -94,6 +120,7 @@ public class FaceTracker : MonoBehaviour
         {
             Frame.HeadRotation = r * (Quaternion.Inverse(cameraTransform.rotation) * face.transform.rotation) * toDevice;
             Frame.HeadPosition = r * cameraTransform.InverseTransformPoint(face.transform.position);
+            UpdateNose(face, r);
             ReadBlendShapes(face.trackableId);
         }
         Frame.Tracking = tracking;

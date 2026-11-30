@@ -22,6 +22,7 @@ public static class AppBootstrap
         FacePacketSender.Create(app, tracker, socket);
 
         var hud = DebugHud.Create(tracker);
-        ServerSettingsPanel.Create(hud.transform, socket);
+        var settings = ServerSettingsPanel.Create(hud.transform, socket);
+        hud.BindSettings(settings);
     }
 }
