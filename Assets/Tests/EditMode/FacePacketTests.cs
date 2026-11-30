@@ -311,4 +311,31 @@ public class FacePacketTests
         FacePacket.Write(buf, MakeFrame(false), 0x01020304u, 0x05060708u);
         CollectionAssert.AreEqual(FacePacket.Create(MakeFrame(false), 0x01020304u, 0x05060708u), buf);
     }
+
+    // ---- 문서 §5a: 회전은 항상 w ≥ 0 ----
+
+    [Test]
+    public void 회전_w가_음수면_네_성분_부호를_모두_뒤집어_보낸다()
+    {
+        var frame = MakeFrame(true);
+        frame.HeadRotation = new Quaternion(-TestRot.x, TestRot.y, -TestRot.z, -TestRot.w);
+        byte[] data = FacePacket.Create(frame, 1u, 1u);
+
+        Assert.AreEqual(TestRot.x, ReadF32LE(data, OffRot), 1e-6f);
+        Assert.AreEqual(-TestRot.y, ReadF32LE(data, OffRot + 4), 1e-6f);
+        Assert.AreEqual(TestRot.z, ReadF32LE(data, OffRot + 8), 1e-6f);
+        Assert.AreEqual(TestRot.w, ReadF32LE(data, OffRot + 12), 1e-6f);
+    }
+
+    [Test]
+    public void 회전_w가_0이면_그대로_보낸다()
+    {
+        var frame = MakeFrame(true);
+        frame.HeadRotation = new Quaternion(0.6f, -0.8f, 0f, 0f);
+        byte[] data = FacePacket.Create(frame, 1u, 1u);
+
+        Assert.AreEqual(0.6f, ReadF32LE(data, OffRot), 1e-6f);
+        Assert.AreEqual(-0.8f, ReadF32LE(data, OffRot + 4), 1e-6f);
+        Assert.GreaterOrEqual(ReadF32LE(data, OffRot + 12), 0f);
+    }
 }

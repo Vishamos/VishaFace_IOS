@@ -47,11 +47,13 @@ public static class FacePacket
         for (int i = 0; i < FaceBlendShapes.Count; i++)
             WriteFloat(span, OffsetBlendShapes + i * 4, frame.BlendShapes[i]);
 
+        // 항상 w ≥ 0 (프로토콜 §5a): q와 −q는 같은 회전이므로 w < 0이면 네 성분 부호를 모두 뒤집는다.
         var q = frame.HeadRotation;
-        WriteFloat(span, OffsetHeadRotation, q.x);
-        WriteFloat(span, OffsetHeadRotation + 4, q.y);
-        WriteFloat(span, OffsetHeadRotation + 8, q.z);
-        WriteFloat(span, OffsetHeadRotation + 12, q.w);
+        float sign = q.w < 0f ? -1f : 1f;
+        WriteFloat(span, OffsetHeadRotation, sign * q.x);
+        WriteFloat(span, OffsetHeadRotation + 4, sign * q.y);
+        WriteFloat(span, OffsetHeadRotation + 8, sign * q.z);
+        WriteFloat(span, OffsetHeadRotation + 12, sign * q.w);
 
         var p = frame.HeadPosition;
         WriteFloat(span, OffsetHeadPosition, p.x);
