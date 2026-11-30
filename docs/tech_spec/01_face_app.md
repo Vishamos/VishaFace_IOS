@@ -27,13 +27,14 @@
 
 | # | 내용 | 구분 | 근거 |
 |---|---|---|---|
-| 2.1 | 기기: **iPhone SE 2세대 (A13, MXD22KH/A), iOS 18.7.8**. TrueDepth 없음 → RGB 카메라로 ARKit 얼굴 추적. iOS는 내릴 수 없다. | 확정 | 사용자 답변 2026-11-17 |
-| 2.1a | 설치: Xcode 15.2에서 폰 직접 설치가 된다(공식 지원은 iOS 17.2까지지만 2026-11-18 설치·실행·얼굴 추적 확인). | 확정 | Mac 실기기 시험 |
+| 2.1 | 기기: **iPhone SE 2세대 (A13, MXD22KH/A, `iPhone12,8`), iOS 27.2.1**(2026-11-17에는 18.7.8, 11-23 이후 업데이트됨). TrueDepth 없음 → RGB 카메라로 ARKit 얼굴 추적. iOS는 내릴 수 없다(Apple이 이전 버전 서명을 멈춤). | 확정 | 사용자 답변 2026-11-17, 2026-11-30 |
+| 2.1a | 설치: Xcode 15.2에서 iOS 18.7.8 폰에는 직접 설치가 됐다(공식 지원은 iOS 17.2까지지만 2026-11-18 설치·실행·얼굴 추적 확인). **iOS 27.2.1에서는 안 된다**: 개발자 디스크 이미지 마운트 실패(`0xe8000076 Could not support development`). 스크립트·Xcode Run 모두 같고, Finder 끌어다 놓기는 반응 없음, Apple Configurator는 macOS 15.7 이상 요구. 대책은 plan_review 보류 "iOS 27 기기에 설치 안 됨" | 확정 | Mac 실기기 시험 2026-11-18, 2026-11-30 |
+| 2.1b | iPhone 업데이트 원칙: 자동 업데이트(iOS 업데이트 다운로드·설치)는 끈다. "보안 응답 및 시스템 파일"은 켜 둔다. iOS는 빌드 Mac의 Xcode가 그 버전을 지원하는 것을 확인한 뒤에 올린다(Xcode 먼저, iPhone 나중). 방송 직전에는 올리지 않는다. 업데이트를 아예 막지는 않는다(보안 패치, 새 Xcode의 최소 지원 iOS가 올라감). 지금 Mac(2.4)에서 우회 설치가 되면 새 Mac을 마련할 때까지 올리지 않는다 | 확정 | 사용자 결정 2026-11-30 (2.1a 설치 불가 뒤) |
 | 2.2 | 개발 방식: **Unity 6.0 LTS (6000.0.x) + AR Foundation·Apple ARKit XR Plugin 6.0.x** | 확정 | 사용자 답변 2026-11-17 |
 | 2.2a | Unity 6.3은 쓰지 않는다. iOS 빌드에 Xcode 16이 필요하고, 실제로 Xcode 15에서 UnityFramework 헤더 에러로 컴파일되지 않았다(2026-11-17). Xcode 16이 필요한 버전으로 올리지 않는다. | 확정 | Mac 빌드 시험 |
 | 2.2b | Xcode 설정 User Script Sandboxing: Unity 6.3에서는 No로 바꿔야 했다(`Sandbox: il2cpp deny file-read-data`). 6.0 빌드는 바꾸지 않고도 성공했다. 다시 에러가 나면 `Unity-iPhone`·`UnityFramework`·`GameAssembly` 타깃에서 No로 바꾼다. | 확정(6.3) / 해석(6.0 불필요) | Mac 빌드 시험 2026-11-17, 18 |
 | 2.3 | 코드 작성은 Windows, **빌드·실기기 설치만 Mac**에서 한다. 두 PC 사이는 git으로 옮긴다. | 확정 | 사용자 답변 2026-11-17 |
-| 2.4 | 빌드 Mac: Intel i5 3GHz, 32GB, **macOS Ventura 13.7.8 → Xcode 15.2가 상한** (15.3부터 Sonoma 필요). | 확정 | 사용자 답변, Apple Xcode 지원 표 |
+| 2.4 | 빌드 Mac: iMac Retina 4K 2017, Intel i5 3GHz, 32GB, Radeon Pro 555, **macOS Ventura 13.7.8 → Xcode 15.2가 상한** (15.3부터 Sonoma 필요). 이 기종은 공식 지원 macOS가 Ventura까지라 더 올릴 수 없다. | 확정 | 사용자 답변, Apple Xcode 지원 표 |
 | 2.5 | 개발자 계정: 무료 Apple ID(Personal Team). 7일마다 재설치. Bundle ID `com.VishaSTD.VishaFaceIOS`는 바꾸지 않는다(무료 계정은 7일에 App ID 10개 제한). 네트워크: 서버와 같은 공유기 LAN(Wi-Fi). | 확정 | 사용자 답변 2026-11-17, Synapse 프로토콜 §1 |
 | 2.6 | 배포: **App Store에 올리지 않는다.** 개인 기기에 직접 설치만 한다. | 확정 | 사용자 답변 2026-11-17 |
 | 2.7 | 빌드 자동화: Mac에서 `bash tools/build_ios.sh`(또는 `tools/Build_iOS.command` 더블클릭) 한 번으로 pull → Unity 배치 빌드(`Assets/Editor/IosBuildScript.cs`) → xcodebuild → `devicectl` 설치·실행. Team ID·기기는 `tools/build_ios.local.sh`(git 제외). Jenkins·GitHub Actions는 쓰지 않는다(1인 개발, 무료 계정 서명, 공개 저장소라 self-hosted runner 위험). 2026-11-21 유선 설치까지 4단계 통과. 무선 설치는 `Failed to allocate RSD device`로 실패(원인 미확정). | 확정(유선) / 확인 필요(무선) | 사용자 결정·Mac 시험 2026-11-21 |
