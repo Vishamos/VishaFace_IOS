@@ -15,8 +15,48 @@ public class FaceTracker : MonoBehaviour
     public FaceFrame Frame { get; } = new FaceFrame();
     public event Action<FaceFrame> FrameUpdated;
 
+    // 선택한 화면 방향 (사양 §4.4a). App이 넣어 준다. 세로·가로-왼쪽·가로-오른쪽만 쓴다.
+    public ScreenOrientation Orientation { get; set; } = ScreenOrientation.Portrait;
+
+    // 폰 기울기 (사양 §3.7). 단위 °, 선택한 화면 방향 기준. 화면 표시용이고 송신하지 않는다.
+    // roll: 좌우 기울기(시계 방향 +), pitch: 앞뒤 기울기(화면 위쪽이 뒤로 젖혀지면 +). 수직으로 세우고 아래 변이 수평이면 0.
+    public float TiltRollDeg { get; private set; }
+    public float TiltPitchDeg { get; private set; }
+
+    // AR 카메라 Transform이 화면 방향을 이미 반영하는지 (사양 §3.3c).
+    // iOS AR Foundation의 카메라 자세는 기기 고정 축(세로 기준)이라 반영하지 않는다고 가정한다. 실기기 확인 필요.
+    private static readonly bool CameraReflectsScreenOrientation = false;
+
     private ARFaceManager faceManager;
     private Transform cameraTransform;
+
+    // 기기 축 → 화면 방향 축 보정 회전. 가로-왼쪽은 화면 위쪽이 기기 +x(오른쪽)라서 카메라 z축 기준 +90°.
+    private Quaternion ScreenCorrection()
+    {
+        if (CameraReflectsScreenOrientation) return Quaternion.identity;
+        switch (Orientation)
+        {
+            case ScreenOrientation.LandscapeLeft: return Quaternion.Euler(0f, 0f, 90f);
+            case ScreenOrientation.LandscapeRight: return Quaternion.Euler(0f, 0f, -90f);
+            default: return Quaternion.identity;
+        }
+    }
+
+    private void UpdateTilt(Quaternion screenToDevice)
+    {
+        // 화면 축을 월드 좌표로. 전면 카메라는 사용자 쪽(화면 밖)을 보므로 +z가 화면 밖, 보는 사람 기준 오른쪽은 -x.
+        Quaternion screenRot = cameraTransform.rotation * screenToDevice;
+        Vector3 right = screenRot * Vector3.left;
+        Vector3 up = screenRot * Vector3.up;
+        Vector3 outward = screenRot * Vector3.forward;
+
+        // 중력 반대(월드 위)를 화면 축에 투영
+        float gx = Vector3.Dot(Vector3.up, right);
+        float gy = Vector3.Dot(Vector3.up, up);
+        float gz = Vector3.Dot(Vector3.up, outward);
+        TiltRollDeg = Mathf.Atan2(-gx, gy) * Mathf.Rad2Deg;
+        TiltPitchDeg = Mathf.Asin(Mathf.Clamp(gz, -1f, 1f)) * Mathf.Rad2Deg;
+    }
 
     // ARKitBlendShapeLocation 값 → 프로토콜 인덱스. 이름으로 매핑해 enum 순서에 기대지 않는다.
     private static int[] locationToIndex;
@@ -44,11 +84,16 @@ public class FaceTracker : MonoBehaviour
             break; // 최대 1개 (MaximumFaceCount = 1)
         }
 
+        // 기기 축 → 화면 방향 축: 위치는 R, 회전은 R q R⁻¹ (사양 §3.3c). R = Rz(θ), 화면 축 = 카메라 * Rz(-θ)
+        Quaternion r = ScreenCorrection();
+        Quaternion toDevice = Quaternion.Inverse(r);
+        UpdateTilt(toDevice);
+
         bool tracking = face != null && face.trackingState == TrackingState.Tracking;
         if (tracking)
         {
-            Frame.HeadRotation = Quaternion.Inverse(cameraTransform.rotation) * face.transform.rotation;
-            Frame.HeadPosition = cameraTransform.InverseTransformPoint(face.transform.position);
+            Frame.HeadRotation = r * (Quaternion.Inverse(cameraTransform.rotation) * face.transform.rotation) * toDevice;
+            Frame.HeadPosition = r * cameraTransform.InverseTransformPoint(face.transform.position);
             ReadBlendShapes(face.trackableId);
         }
         Frame.Tracking = tracking;
