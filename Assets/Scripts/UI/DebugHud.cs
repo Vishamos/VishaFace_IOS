@@ -272,7 +272,7 @@ public class DebugHud : MonoBehaviour
     }
 
     // 코끝 점과 xyz 축 (사양 §4.2c). 머리 중심을 화면 가운데에 두고, 추적값으로 도형만 그린다.
-    // 투영: 보는 사람 기준 오른쪽이 카메라 -x라서 화면 x = -x, 화면 y = y. z는 정면에서도 보이도록 비스듬히 더한다.
+    // 투영: 카메라 +x는 사용자 본인 오른쪽이고, 축 표시는 거울이 아니라 카메라 시점으로 그리므로 화면 x = -x, 화면 y = y. z는 정면에서도 보이도록 비스듬히 더한다.
     private void UpdateGizmo(FaceFrame frame)
     {
         if (gizmo.gameObject.activeSelf != frame.Tracking) gizmo.gameObject.SetActive(frame.Tracking);

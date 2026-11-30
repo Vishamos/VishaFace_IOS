@@ -24,8 +24,9 @@ public class FaceTracker : MonoBehaviour
     public float TiltPitchDeg { get; private set; }
 
     // AR 카메라 Transform이 화면 방향을 이미 반영하는지 (사양 §3.3c).
-    // iOS AR Foundation의 카메라 자세는 기기 고정 축(세로 기준)이라 반영하지 않는다고 가정한다. 실기기 확인 필요.
-    private static readonly bool CameraReflectsScreenOrientation = false;
+    // 2026-11-30 실기기 확인: 가로에서 ScreenCorrection(±90°)을 곱하면 x·y 회전이 뒤바뀐다. 즉 AR 카메라가 화면 방향을 이미 반영한다.
+    // ScreenCorrection의 ±90° 코드는 비교용으로 남겨 두고 이 플래그로만 끈다.
+    private static readonly bool CameraReflectsScreenOrientation = true;
 
     // 코끝 위치 (사양 §4.2c). 화면 방향 보정을 곱한 "모델 기준" 벡터라서 Frame.HeadRotation을 곱하면 머리 중심 기준 코끝 위치가 된다.
     // 화면 표시용이고 송신하지 않는다.
@@ -70,9 +71,10 @@ public class FaceTracker : MonoBehaviour
 
     private void UpdateTilt(Quaternion screenToDevice)
     {
-        // 화면 축을 월드 좌표로. 전면 카메라는 사용자 쪽(화면 밖)을 보므로 +z가 화면 밖, 보는 사람 기준 오른쪽은 -x.
+        // 화면 축을 월드 좌표로. 전면 카메라는 사용자 쪽(화면 밖)을 보므로 +z가 화면 밖, 사용자 본인 오른쪽(화면 오른쪽)은 +x.
+        // 2026-11-30 실기기 확인: 사용자가 본인 오른쪽으로 이동하면 HeadPosition x가 +(Pos x 결과와 일치).
         Quaternion screenRot = cameraTransform.rotation * screenToDevice;
-        Vector3 right = screenRot * Vector3.left;
+        Vector3 right = screenRot * Vector3.right;
         Vector3 up = screenRot * Vector3.up;
         Vector3 outward = screenRot * Vector3.forward;
 
