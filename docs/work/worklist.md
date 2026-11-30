@@ -1,11 +1,11 @@
 # 작업 목록
 
 ## 현재 진행 (갱신: 2026-12-01)
-- 마지막 완료: 화면 방향·기울기 실기기 확인(2026-12-01, 세 방향 모두 통과 → 명세 01 §3.3c·3.7·4.4a 확정). Track-3 가로 보정 제거·Roll 부호(9eca2ce), Build-1 ideviceinstaller 설치(ff11f41, Mac 설치 확인). 실기기 확인은 plan_review
+- 마지막 완료: qa Track-1∼3, UI-1∼3, Build-1 통과(005dccc, EditMode 22/22, 새 테스트 없음: 대상 코드가 Assembly-CSharp라 테스트에서 참조 불가). 화면 방향·기울기 실기기 확인(2026-12-01, 세 방향 모두 통과 → 명세 01 §3.3c·3.7·4.4a 확정). Track-3 가로 보정 제거·Roll 부호(9eca2ce), Build-1 ideviceinstaller 설치(ff11f41, Mac 설치 확인). 실기기 확인은 plan_review
 - 우회 중: iOS 27.2.1은 Xcode 15.2로 설치 불가 → `ideviceinstaller`로 수동 설치(2026-11-30 성공). plan_review 보류 "iOS 27 기기에 설치 안 됨"
 - 대기: Net-1 ← plan_review 보류(Synapse §3a), 실기기 확인(plan_review 사용자 할 일 8건)
-- 진행 중: qa(Track-1∼3, UI-1∼3, Build-1)
-- 다음: qa 끝나면 UI-4를 developer에게(Unity 배치 모드라 qa와 동시에 안 돌림). Net-1은 송신 실기기 확인(plan_review 송신 첫 접속·재접속) 결과를 받은 뒤
+- 진행 중: UI-4(developer)
+- 다음: UI-4 끝나면 실기기 확인(사용자). Net-1은 송신 실기기 확인(plan_review 송신 첫 접속·재접속) 결과를 받은 뒤
 - 메모: VishasAgent #3(Unity 허용 규칙) 근거: 사용자 2026-11-30 "Unity CLI면 된다, `.meta`·에셋 직접 작성은 우회"(CLAUDE.md 작업 원칙에 반영). developer는 Bash에서 `Unity.exe -batchmode -nographics -quit -projectPath . -buildTarget iOS -logFile .temp/…`로 실행(Track-1·2). 자동 모드라 승인 창 근거는 없음
 
 ## 영역
