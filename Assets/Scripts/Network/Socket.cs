@@ -14,7 +14,9 @@ using UnityEngine;
 // - 로그는 상태 변화·에러 코드만. 서버 주소·패킷 내용은 출력하지 않는다.
 public class Socket : MonoBehaviour
 {
-    public enum SocketState { Disconnected, Connecting, Registered }
+    // Stopped: 다시 해도 같은 오류라 자동 재시도를 멈춘 상태 (명세 01 §4.6b∼4.6c). Reconnect()로만 풀린다.
+    public enum SocketState { Disconnected, Connecting, Registered, Stopped }
+    public enum StopReasonKind { None, BadAddress, Error404 }
 
     // 서버 주소 저장 키 (iOS에서는 PlayerPrefs가 UserDefaults에 저장된다). 설정 화면(ServerSettingsPanel)이 같은 키를 쓴다.
     public const string HostKey = "Synapse.Host";
@@ -24,10 +26,12 @@ public class Socket : MonoBehaviour
     private const byte MySignature = 22;          // Face iOS
     private const float RegisterTimeoutSec = 10f; // 접속 시작 ∼ client.registered 수신 제한
     private const float RetryDelaySec = 3f;
+    private const float StoppedWaitSec = 1e9f;    // 멈춘 동안은 Reconnect·화면 종료로만 깨어난다
     private const int ReceiveBufferSize = 65536;  // 서버 한도 64KB
 
     public SocketState State { get; private set; } = SocketState.Disconnected;
     public int LastErrorCode { get; private set; } // 서버 error JSON의 code, 또는 비정상 종료 코드(1008 등). 0 = 없음
+    public StopReasonKind StopReason { get; private set; } // State가 Stopped일 때의 이유
     public event Action<SocketState> StateChanged;
 
     private byte[] pending;          // 최신값 한 칸
@@ -81,10 +85,20 @@ public class Socket : MonoBehaviour
     {
         while (!destroyCancellationToken.IsCancellationRequested)
         {
-            if (TryGetServerUri(out Uri uri))
+            float delaySec = RetryDelaySec;
+            if (TryGetServerUri(out Uri uri, out bool hostEmpty))
             {
                 await ConnectOnceAsync(uri);
                 if (destroyCancellationToken.IsCancellationRequested) return;
+                if (State == SocketState.Stopped) delaySec = StoppedWaitSec;
+            }
+            else if (!hostEmpty)
+            {
+                // 주소를 만들 수 없음: 다시 해도 같다. 멈추고 Reconnect를 기다린다 (명세 §4.6c ①).
+                StopReason = StopReasonKind.BadAddress;
+                LastErrorCode = 0;
+                SetState(SocketState.Stopped);
+                delaySec = StoppedWaitSec;
             }
 
             if (skipRetryDelay)
@@ -97,7 +111,7 @@ public class Socket : MonoBehaviour
             retryDelayCts = delayCts;
             try
             {
-                await Awaitable.WaitForSecondsAsync(RetryDelaySec, delayCts.Token);
+                await Awaitable.WaitForSecondsAsync(delaySec, delayCts.Token);
             }
             catch (OperationCanceledException) when (destroyCancellationToken.IsCancellationRequested)
             {
@@ -122,6 +136,12 @@ public class Socket : MonoBehaviour
         var giveUp = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         abandon = giveUp;
         Interlocked.Exchange(ref pending, null); // 이전 연결 때의 오래된 값은 버린다
+        if (StopReason != StopReasonKind.None)
+        {
+            // 멈춤 뒤 다시 시도: 이전 멈춤 이유·에러 표시를 지운다
+            StopReason = StopReasonKind.None;
+            LastErrorCode = 0;
+        }
         SetState(SocketState.Connecting);
 
         // 버려진 연결이 아직 토큰을 쓸 수 있으므로 Dispose하지 않는다(GC에 맡김).
@@ -150,7 +170,8 @@ public class Socket : MonoBehaviour
 
         if (generation == gen) generation++; // 이 연결을 무효로 만든다 (포기했으면 이미 올라가 있음)
         if (abandon == giveUp) abandon = null;
-        SetState(SocketState.Disconnected);
+        // 404로 멈추는 중이면 Disconnected로 덮지 않고 Stopped로 둔다 (HandleText가 StopReason을 정함)
+        SetState(StopReason == StopReasonKind.Error404 ? SocketState.Stopped : SocketState.Disconnected);
     }
 
     // 접속 시작부터 RegisterTimeoutSec 안에 등록되지 않으면 포기 신호를 보낸다.
@@ -290,16 +311,24 @@ public class Socket : MonoBehaviour
                 var error = JsonUtility.FromJson<ErrorMessage>(json);
                 LastErrorCode = error?.data?.code ?? 0;
                 Debug.LogWarning($"[Socket] 서버 에러: {LastErrorCode}");
+                // 등록 전의 404는 다시 해도 같다: 같은 포기 경로로 끊고 멈춘다 (명세 §4.6c ②). 등록 후의 404는 무시.
+                if (LastErrorCode == 404 && State != SocketState.Registered)
+                {
+                    StopReason = StopReasonKind.Error404;
+                    GiveUp(abandon, "서버 에러 404");
+                }
                 break;
         }
     }
 
-    private static bool TryGetServerUri(out Uri uri)
+    // hostEmpty: IP가 비어 있음(설정 전). false이고 반환도 false면 주소를 만들 수 없는 것.
+    private static bool TryGetServerUri(out Uri uri, out bool hostEmpty)
     {
         uri = null;
         string host = PlayerPrefs.GetString(HostKey, "");
         int port = PlayerPrefs.GetInt(PortKey, DefaultPort);
-        if (string.IsNullOrWhiteSpace(host)) return false; // 설정 전
+        hostEmpty = string.IsNullOrWhiteSpace(host);
+        if (hostEmpty) return false; // 설정 전
         return Uri.TryCreate($"ws://{host.Trim()}:{port}/", UriKind.Absolute, out uri);
     }
 
