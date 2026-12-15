@@ -46,8 +46,8 @@ iPhone 전면 카메라로 얼굴 표정을 추적해 VishaSynapse 중계 서버
 | `qa-test` | qa의 테스트 도구·위치·실행 명령(EditMode, `Assets/Tests/EditMode/`), 실기기 시나리오 판정 방식 |
 
 이 프로젝트에서 공통 흐름과 다르게 하는 것:
-- **developer에게 넘기는 것은 사용자가 고른 코드 작업만이다**("코드 변경은 제안이 먼저"). 실기기 확인은 사용자가 Mac에서 하므로 넘기지 않는다(plan_review "사용자 할 일").
-- developer·qa는 Windows에서 확인할 수 있는 것(컴파일, EditMode 테스트)만 통과 기준으로 삼고, ARKit·카메라·iOS 네트워크 동작은 "실기기 확인 필요"로 보고한다. 메인 스레드는 그것을 plan_review "사용자 할 일"에 한 줄씩 옮긴다.
+- **developer에게 넘기는 것은 사용자가 고른 코드 작업만이다**("코드 변경은 제안이 먼저"). 실기기 확인은 사용자가 Mac에서 하므로 넘기지 않는다(`사용자확인` 이슈).
+- developer·qa는 Windows에서 확인할 수 있는 것(컴파일, EditMode 테스트)만 통과 기준으로 삼고, ARKit·카메라·iOS 네트워크 동작은 "실기기 확인 필요"로 보고한다. 메인 스레드는 그것을 `사용자확인` 이슈에 항목으로 올린다(`visha-common:git-issue` 1절).
 - Unity 배치 모드는 프로젝트를 잠그므로 developer를 **병렬로 돌리지 않는다**. 한 번에 하나씩 넘긴다.
 - **security 실행 조건:** 변경이 다음 중 하나에 해당하면 메인 스레드가 `security` 에이전트를 부른다. 부르는 시점은 `visha-common:main-thread` 4절을 따른다.
   - 파일: `Assets/Scripts/Network/`, `Assets/Scripts/UI/ServerSettingsPanel.cs`, `Assets/Editor/`(빌드·`Info.plist`), `tools/`, `Packages/manifest.json`, `CLAUDE.md`(비밀 값·안전 규칙 절), `.claude/settings.json`, `.gitignore`
@@ -62,8 +62,8 @@ iPhone 전면 카메라로 얼굴 표정을 추적해 VishaSynapse 중계 서버
 | `iPhone_Capture_준비사항.md` | 사용자가 작성한 준비 문서 (빈칸은 사용자가 채움) | 읽기 전용 |
 | `docs/tech_spec/01_face_app.md` | 앱 명세 (확정/해석/확인 필요 구분, 끝에 구현 현황). 2026-11-26 `docs/spec.md`에서 옮김 | 읽기/쓰기 |
 | `docs/work/worklist.md` | 현재 진행과 해야 할 작업 (메인 스레드만 고침) | 읽기/쓰기 |
-| `docs/work/plan_review.md` | 사용자 할 일(실기기 확인 등), 대화로 결정한 것, 보류 | 읽기/쓰기 |
-| `docs/qa/` | qa 사용자 시나리오 (아직 없음) | qa 쓰기 |
+| GitHub 이슈 라벨 `사용자확인` | 사용자 할 일(실기기 확인 등). 대화로 정한 것과 보류는 명세의 `확정(대화)`·`보류` 행에 둔다 | 읽기/쓰기 |
+| `docs/qa/` | qa 기록과 사용자 시나리오 | qa 쓰기 |
 | `Assets/Tests/EditMode/` | 명세·프로토콜 기준 테스트 (qa 작성, 커밋) | qa 쓰기 |
 | `.temp/` | 배치 모드 로그·테스트 결과 (git 제외) | 읽기/쓰기 |
 | `.private/` | 공개하지 않는 보고서 (security 결과, git 제외) | security 쓰기 |
