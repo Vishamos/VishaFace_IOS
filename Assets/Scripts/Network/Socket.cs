@@ -34,7 +34,12 @@ public class Socket : MonoBehaviour
     public StopReasonKind StopReason { get; private set; } // State가 Stopped일 때의 이유
     public event Action<SocketState> StateChanged;
 
-    private byte[] pending;          // 최신값 한 칸
+    // 서버를 기다리는 중인가: 저장된 IP가 있고, 등록되지 않았고, 멈춘 상태(Stopped)가 아님 (명세 01 §4.8b).
+    // 매 프레임 PlayerPrefs를 읽지 않도록 RunAsync가 마지막으로 확인한 IP 유무를 쓴다.
+    public bool IsWaitingForServer => hasServerAddress && State != SocketState.Registered && State != SocketState.Stopped;
+
+    private bool hasServerAddress;
+    private byte[] pending;         // 최신값 한 칸
     private bool skipRetryDelay;     // 재접속 요청 시 대기 없이 재접속
     private CancellationTokenSource retryDelayCts; // 재접속 대기 중일 때만 존재
 
@@ -86,7 +91,9 @@ public class Socket : MonoBehaviour
         while (!destroyCancellationToken.IsCancellationRequested)
         {
             float delaySec = RetryDelaySec;
-            if (TryGetServerUri(out Uri uri, out bool hostEmpty))
+            bool hasUri = TryGetServerUri(out Uri uri, out bool hostEmpty);
+            hasServerAddress = !hostEmpty;
+            if (hasUri)
             {
                 await ConnectOnceAsync(uri);
                 if (destroyCancellationToken.IsCancellationRequested) return;

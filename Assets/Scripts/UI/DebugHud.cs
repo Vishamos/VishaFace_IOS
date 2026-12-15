@@ -62,6 +62,11 @@ public class DebugHud : MonoBehaviour
 
     private int group; // 시작은 Eye (저장하지 않음)
 
+    // 서버 대기 정지 표시 (사양 §4.8c). 자세 숫자의 열림 상태는 정지와 따로 기억해 재개 때 되돌린다.
+    private Text pausedText;
+    private bool headOpen;
+    private bool pausedShown;
+
     // FPS: FpsWindow 동안 그린 프레임 수로 계산
     private int fpsFrames;
     private float fpsWindowStart;
@@ -103,7 +108,7 @@ public class DebugHud : MonoBehaviour
         var settingsButton = UiKit.PlaceAnchored(UiKit.CreateButton(transform, "SettingsButton", "Set", 26), new Vector2(0f, 1f), 20, -20, 100, 70);
         settingsButton.onClick.AddListener(() => { if (settings != null) settings.Toggle(); });
         var poseButton = UiKit.PlaceAnchored(UiKit.CreateButton(transform, "PoseButton", "Pose", 26), new Vector2(0f, 1f), 130, -20, 100, 70);
-        poseButton.onClick.AddListener(() => headText.gameObject.SetActive(!headText.gameObject.activeSelf));
+        poseButton.onClick.AddListener(() => { headOpen = !headOpen; headText.gameObject.SetActive(headOpen && !pausedShown); });
 
         // 위 가운데 수평 표시, 오른쪽 위 FPS
         levelText = UiKit.PlaceAnchored(UiKit.CreateText(transform, "Level", 26, TextAnchor.UpperCenter), new Vector2(0.5f, 1f), 0, -20, 280, 80);
@@ -114,6 +119,11 @@ public class DebugHud : MonoBehaviour
         headText.gameObject.SetActive(false);
 
         BuildGizmo();
+
+        // 서버 대기 정지 안내 (사양 §4.8c). 정지 중에만 보인다.
+        pausedText = UiKit.PlaceAnchored(UiKit.CreateText(transform, "PausedNotice", 30, TextAnchor.MiddleCenter), new Vector2(0.5f, 0.5f), 0, 0, 700, 100);
+        pausedText.text = "WAITING FOR SERVER - CAMERA OFF";
+        pausedText.gameObject.SetActive(false);
 
         // 블렌드셰이프 목록: 열은 바닥 기준(아래 정렬)이라 줄 수만큼 위로 늘고 준다
         leftColumn = UiKit.CreateText(transform, "BlendShapesLeft", 22, TextAnchor.LowerLeft);
@@ -189,13 +199,28 @@ public class DebugHud : MonoBehaviour
     private void RefreshAll()
     {
         RefreshStatus(tracker.Frame);
+        if (pausedShown) return; // 정지 중에는 나머지 표시를 숨기고 갱신하지 않는다
         RefreshLevel();
         RefreshHead(tracker.Frame);
         RefreshBlendShapes(tracker.Frame);
     }
 
+    // 정지 중: 수평 표시·자세 숫자·블렌드셰이프 목록·그룹 바를 숨기고 안내를 보인다. 머리 점·축은 추적이 꺼지면 스스로 숨는다.
+    private void ApplyPaused(bool paused)
+    {
+        pausedShown = paused;
+        levelText.gameObject.SetActive(!paused);
+        headText.gameObject.SetActive(headOpen && !paused);
+        leftColumn.gameObject.SetActive(!paused);
+        rightColumn.gameObject.SetActive(!paused);
+        groupBar.gameObject.SetActive(!paused);
+        pausedText.gameObject.SetActive(paused);
+        nextRefresh = 0f; // 바뀐 상태를 바로 그린다
+    }
+
     private void Update()
     {
+        if (tracker.IsPaused != pausedShown) ApplyPaused(tracker.IsPaused);
         MeasureFps();
         UpdateGizmo(tracker.Frame);
 
@@ -217,9 +242,10 @@ public class DebugHud : MonoBehaviour
     private void RefreshStatus(FaceFrame frame)
     {
         sb.Clear();
-        sb.Append("FPS ").Append(fps.ToString("F1")).Append('\n').Append(frame.Tracking ? "Tracking" : "Lost");
+        sb.Append("FPS ").Append(fps.ToString("F1")).Append('\n')
+          .Append(pausedShown ? "Paused" : frame.Tracking ? "Tracking" : "Lost");
         statusText.text = sb.ToString();
-        statusText.color = frame.Tracking ? Color.white : new Color(1f, 0.5f, 0.4f);
+        statusText.color = pausedShown ? new Color(1f, 0.8f, 0.3f) : frame.Tracking ? Color.white : new Color(1f, 0.5f, 0.4f);
     }
 
     // 폰 기울기 (사양 §3.7): 소수 1자리, 둘 다 ±1° 안이면 초록

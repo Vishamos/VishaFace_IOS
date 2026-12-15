@@ -21,8 +21,36 @@ public class FaceTracker : MonoBehaviour
     public float TiltRollDeg { get; private set; }
     public float TiltPitchDeg { get; private set; }
 
+    // 정지 중이면 AR 세션(카메라·얼굴 추적)이 꺼져 있다 (명세 §4.8a∼4.8c). 마지막 값은 Frame에 남는다.
+    public bool IsPaused { get; private set; }
+
     private ARFaceManager faceManager;
+    private ARSession session;
     private Transform cameraTransform;
+
+    // AR 세션을 끈다. ARSession.OnDisable이 ARKit 세션을 pause하고, matchFrameRate로 바꾼 Application.targetFrameRate를
+    // OnEnable 때 저장한 값으로 되돌린다. 프레임 속도는 호출한 쪽이 정한다.
+    public void Pause()
+    {
+        if (IsPaused) return;
+        IsPaused = true;
+        Frame.Tracking = false;
+        if (session != null) session.enabled = false;
+        Debug.Log("[FaceTracker] AR 세션 정지");
+    }
+
+    // AR 세션을 켠 뒤 초기화해 이전 추적 상태를 버린다. 얼굴을 찾기 전까지 Frame.Tracking은 false다.
+    public void Resume()
+    {
+        if (!IsPaused) return;
+        IsPaused = false;
+        if (session != null)
+        {
+            session.enabled = true;
+            session.Reset();
+        }
+        Debug.Log("[FaceTracker] AR 세션 재개");
+    }
 
     private void UpdateTilt()
     {
@@ -54,12 +82,15 @@ public class FaceTracker : MonoBehaviour
             enabled = false;
             return;
         }
+        session = FindAnyObjectByType<ARSession>();
         cameraTransform = cameraManager.transform;
         BuildLocationMap();
     }
 
     private void LateUpdate()
     {
+        if (IsPaused) return; // 정지 중에는 카메라가 멈춰 있어 값을 읽지 않는다
+
         ARFace face = null;
         foreach (var f in faceManager.trackables)
         {
