@@ -147,7 +147,7 @@ public class ServerSettingsPanel : MonoBehaviour
     private void RefreshStatus()
     {
         string text = "Server: " + socket.State;
-        if (socket.StopReason == Socket.StopReasonKind.BadAddress) text += " (bad address)";
+        if (socket.State == Socket.SocketState.Stopped) text += " (bad address)";
         else if (socket.LastErrorCode != 0) text += $" (error {socket.LastErrorCode})";
         if (notice.Length > 0) text += $"\n{notice}";
         statusText.text = text;
