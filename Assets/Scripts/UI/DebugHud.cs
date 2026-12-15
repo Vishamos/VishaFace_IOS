@@ -269,7 +269,9 @@ public class DebugHud : MonoBehaviour
             int index = FaceBlendShapes.IndexOf(names[i]);
             float value = index >= 0 ? frame.BlendShapes[index] : 0f;
             if (i > 0) sb.Append('\n');
-            sb.Append(names[i]).Append(' ').Append(value.ToString("0.00"));
+            // 줄 색: 0 흰색 → 1 초록 (사양 §4.2b). Lerp가 0∼1로 제한하므로 범위를 벗어난 값도 색만 제한되고 숫자는 그대로다.
+            sb.Append("<color=#").Append(ColorUtility.ToHtmlStringRGB(Color.Lerp(Color.white, Color.green, value))).Append('>')
+              .Append(names[i]).Append(' ').Append(value.ToString("0.00")).Append("</color>");
         }
         return sb.ToString();
     }
